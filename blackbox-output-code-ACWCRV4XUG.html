@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Referidos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .password-protected {
+            display: none;
+        }
+        .password-protected.active {
+            display: block;
+        }
+        .success-message {
+            background-color: #d1fae5;
+            border: 1px solid #10b981;
+            color: #065f46;
+        }
+        .error-message {
+            background-color: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #991b1b;
+        }
+        .admin-panel {
+            display: none;
+        }
+        .admin-panel.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-green-600 mb-2">Sistema de Referidos</h1>
+            <p class="text-gray-600">Consulta tu referido utilizando tu número de teléfono</p>
+            
+            <!-- Admin Access Button -->
+            <button onclick="showAdminAccess()" class="mt-4 bg-blue-600 text-white py-2 px-6 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                🛠️ Acceso Administrador
+            </button>
+        </header>
+
+        <!-- Messages Container -->
+        <div id="message-container" class="mb-6"></div>
+
+        <!-- Main Content - Client Consultation -->
+        <div id="main-content">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Consultar Mi Referido</h2>
+                
+                <form id="client-form" class="space-y-4">
+                    <div>
+                        <label for="consulta-phone" class="block text-sm font-medium text-gray-700 mb-1">Ingresa tu número de teléfono *</label>
+                        <input type="tel" id="consulta-phone" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Ej: 1234567890"
+                               pattern="[0-9]{10}"
+                               title="Debe ser un número de 10 dígitos">
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        🔍 Consultar Referido
+                    </button>
+                </form>
+
+                <!-- Result Display -->
+                <div id="result-container" class="mt-6 p-4 bg-gray-50 rounded-lg hidden">
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">Resultado de la Consulta</h3>
+                    <div id="result-content"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Access Modal -->
+        <div id="admin-access-modal" class="password-protected fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-lg shadow-xl p-6 mx-4 max-w-md w-full">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Acceso Administrador</h2>
+                <p class="text-gray-600 mb-4">Ingresa la contraseña para acceder al panel de administración</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="admin-password" class="block text-sm font-medium text-gray-700 mb-1">Contraseña *</label>
+                        <input type="password" id="admin-password" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Ingresa la contraseña de administrador">
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button onclick="verifyPassword()" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            Acceder
+                        </button>
+                        <button onclick="hideAdminAccess()" class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500">
+                            Cancelar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="admin-panel" class="admin-panel">
+            <div class="bg-white rounded-lg shadow-md p-6 mt-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">Panel de Administración</h2>
+                    <button onclick="hideAdminPanel()" class="text-red-600 text-sm hover:text-red-800">
+                        ❌ Cerrar Panel
+                    </button>
+                </div>
+                
+                <form id="admin-form" class="space-y-4">
+                    <div>
+                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Número de Teléfono *</label>
+                        <input type="tel" id="phone" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Ej: 1234567890 (puede repetirse)"
+                               pattern="[0-9]{10}"
+                               title="Debe ser un número de 10 dígitos">
+                        <p class="text-xs text-gray-500 mt-1">Este número puede registrarse varias veces con diferentes referidos</p>
+                    </div>
+                    
+                    <div>
+                        <label for="referido" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Referido *</label>
+                        <input type="text" id="referido" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Ej: Juan Pérez (debe ser único)">
+                        <p class="text-xs text-gray-500 mt-1">Cada referido debe tener un nombre único</p>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        ➕ Registrar Referido
+                    </button>
+                </form>
+
+                <!-- Registered Numbers List -->
+                <div class="mt-8">
+                    <h3 class="text-lg font-medium text-gray-800 mb-3">Números y Referidos Registrados</h3>
+                    <div id="numbers-list" class="bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto">
+                        <p class="text-gray-500 text-center">No hay números registrados aún</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-12 text-gray-500 text-sm">
+            <p>Sistema de Referidos - Todos los derechos reservados</p>
+        </footer>
+    </div>
+
+    <script>
+        // Initialize localStorage if not exists
+        if (!localStorage.getItem('referidos')) {
+            localStorage.setItem('referidos', JSON.stringify([]));
+        }
+
+        // Admin password
+        const ADMIN_PASSWORD = "An1102818214@";
+
+        // Show admin access modal
+        function showAdminAccess() {
+            document.getElementById('admin-access-modal').classList.add('active');
+            document.getElementById('admin-password').value = '';
+        }
+
+        // Hide admin access modal
+        function hideAdminAccess() {
+            document.getElementById('admin-access-modal').classList.remove('active');
+        }
+
+        // Show admin panel
+        function showAdminPanel() {
+            document.getElementById('admin-panel').classList.add('active');
+            updateNumbersList();
+        }
+
+        // Hide admin panel
+        function hideAdminPanel() {
+            document.getElementById('admin-panel').classList.remove('active');
+        }
+
+        // Password verification function
+        function verifyPassword() {
+            const password = document.getElementById('admin-password').value;
+            
+            if (password === ADMIN_PASSWORD) {
+                // Hide modal and show admin panel
+                hideAdminAccess();
+                showAdminPanel();
+                showMessage('Acceso concedido al panel de administración', 'success');
+            } else {
+                showMessage('Contraseña incorrecta', 'error');
+                document.getElementById('admin-password').value = '';
+            }
+        }
+
+        // Admin form submission
+        document.getElementById('admin-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const phone = document.getElementById('phone').value.trim();
+            const referido = document.getElementById('referido').value.trim();
+            
+            // Validate phone format
+            if (!/^\d{10}$/.test(phone)) {
+                showMessage('Por favor ingresa un número de teléfono válido de 10 dígitos', 'error');
+                return;
+            }
+            
+            // Validate referido format
+            if (referido.length < 2) {
+                showMessage('El nombre del referido debe tener al menos 2 caracteres', 'error');
+                return;
+            }
+            
+            // Check if referido already exists (now referido must be unique, not phone)
+            const referidos = JSON.parse(localStorage.getItem('referidos'));
+            const referidoExists = referidos.some(item => item.referido.toLowerCase() === referido.toLowerCase());
+            
+            if (referidoExists) {
+                showMessage('Este nombre de referido ya está registrado en el sistema', 'error');
+                return;
+            }
+            
+            // Add new referido (phone can be repeated, referido must be unique)
+            referidos.push({ phone, referido });
+            localStorage.setItem('referidos', JSON.stringify(referidos));
+            
+            // Clear form
+            document.getElementById('admin-form').reset();
+            
+            // Update numbers list
+            updateNumbersList();
+            
+            showMessage('Referido registrado exitosamente', 'success');
+        });
+
+        // Client form submission
+        document.getElementById('client-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const phone = document.getElementById('consulta-phone').value.trim();
+            
+            // Validate phone format
+            if (!/^\d{10}$/.test(phone)) {
+                showMessage('Por favor ingresa un número de teléfono válido de 10 dígitos', 'error');
+                return;
+            }
+            
+            // Search for referidos with this phone number
+            const referidos = JSON.parse(localStorage.getItem('referidos'));
+            const resultados = referidos.filter(item => item.phone === phone);
+            
+            if (resultados.length > 0) {
+                let html = `
+                    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                        <p class="font-semibold">¡Referidos encontrados para el número ${phone}!</p>
+                        <div class="mt-3 space-y-2">
+                `;
+                
+                resultados.forEach(resultado => {
+                    html += `
+                        <div class="bg-white border border-green-200 rounded p-3">
+                            <p class="font-medium">Referido: <strong>${resultado.referido}</strong></p>
+                            <p class="text-sm text-gray-600">Número: ${resultado.phone}</p>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('result-content').innerHTML = html;
+                document.getElementById('result-container').classList.remove('hidden');
+            } else {
+                document.getElementById('result-content').innerHTML = `
+                    <div class="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded">
+                        <p class="font-semibold">No se encontraron referidos</p>
+                        <p class="mt-1">El número ${phone} no está registrado en el sistema.</p>
+                    </div>
+                `;
+                document.getElementById('result-container').classList.remove('hidden');
+            }
+            
+            // Clear form
+            document.getElementById('client-form').reset();
+        });
+
+        // Update numbers list function
+        function updateNumbersList() {
+            const referidos = JSON.parse(localStorage.getItem('referidos'));
+            const numbersList = document.getElementById('numbers-list');
+            
+            if (referidos.length === 0) {
+                numbersList.innerHTML = '<p class="text-gray-500 text-center">No hay números registrados aún</p>';
+                return;
+            }
+            
+            numbersList.innerHTML = `
+                <div class="space-y-2">
+                    ${referidos.map(item => `
+                        <div class="bg-white border border-gray-200 rounded p-3">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-medium text-sm">📞 ${item.phone}</p>
+                                    <p class="text-xs text-gray-600">👤 ${item.referido}</p>
+                                </div>
+                                <span class="text-xs text-gray-400">${new Date().toLocaleDateString()}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Show message function
+        function showMessage(message, type) {
+            const container = document.getElementById('message-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `p-4 rounded-md mb-3 ${type === 'success' ? 'success-message' : 'error-message'}`;
+            messageDiv.textContent = message;
+            
+            container.appendChild(messageDiv);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 5000);
+        }
+
+        // Initialize numbers list if admin panel is shown
+        updateNumbersList();
+    </script>
+</body>
+</html>
